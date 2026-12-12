@@ -139,36 +139,7 @@
             font-size: 1.3rem;
             font-weight: 800;
             color: var(--text-main);
-            margin-bottom: 18px;
-        }
-
-        .name-input-wrap {
-            margin-bottom: 16px;
-        }
-
-        .name-input {
-            width: 100%;
-            background: var(--bg-main);
-            border: 2px solid var(--border-soft);
-            border-radius: 16px;
-            padding: 12px 16px;
-            font-family: 'Nunito', sans-serif;
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: var(--text-main);
-            text-align: center;
-            outline: none;
-            transition: border-color 0.2s ease, background-color 0.2s ease;
-        }
-
-        .name-input::placeholder {
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        .name-input:focus {
-            border-color: var(--primary);
-            background: var(--card-bg);
+            margin-bottom: 20px;
         }
 
         .level-cards {
@@ -608,10 +579,6 @@
         <div id="startScreen">
             <h2 class="start-title">Pilih Level</h2>
 
-            <div class="name-input-wrap">
-                <input type="text" id="playerNameInput" class="name-input" placeholder="Nama (opsional)" maxlength="40">
-            </div>
-
             <div class="level-cards" id="levelCards">
                 <button type="button" class="level-option active" data-level="easy" data-label="Santai">Santai</button>
                 <button type="button" class="level-option" data-level="medium" data-label="Sedang">Sedang</button>
@@ -675,7 +642,7 @@
 <script>
     // =========================================================================
     // TEMPEL URL WEB APP GOOGLE APPS SCRIPT DI BAWAH INI:
-    const GOOGLE_SCRIPT_URL = https://script.google.com/macros/s/AKfycbwebQgJByqpXFJ4YJcz5nxDbmlfc3TNO6OsEwG9A6WXYCiYjJM9XxXsRYQ-c1ALbnMJ/exec;
+    const GOOGLE_SCRIPT_URL = https://script.google.com/macros/s/AKfycbzYEjwhj_HeRRaYwydyXLWoyRHguonbnWWNx3Q0Uu3V5qF1UuSFpewJeFid9wBigUeB/exec;
     // =========================================================================
 
     const TOTAL_QUESTIONS = 5;
@@ -703,7 +670,6 @@
     const quizScreen = document.getElementById('quizScreen');
     const resultScreen = document.getElementById('resultScreen');
 
-    const playerNameInput = document.getElementById('playerNameInput');
     const levelOptions = document.querySelectorAll('.level-option');
     const startBtn = document.getElementById('startBtn');
     const restartBtn = document.getElementById('restartBtn');
@@ -720,11 +686,6 @@
     const finalTotalTimeText = document.getElementById('finalTotalTimeText');
     const finalAvgTimeText = document.getElementById('finalAvgTimeText');
     const reviewList = document.getElementById('reviewList');
-
-    // Remember last typed name locally for convenience
-    if (localStorage.getItem('math_player_name')) {
-        playerNameInput.value = localStorage.getItem('math_player_name');
-    }
 
     function setCatMood(mood) {
         if (mood === 'happy') {
@@ -787,9 +748,6 @@
     }
 
     startBtn.addEventListener('click', () => {
-        const playerName = playerNameInput.value.trim();
-        localStorage.setItem('math_player_name', playerName);
-
         currentIndex = 0;
         sessionResults = [];
         isQuizActive = true;
@@ -1050,14 +1008,11 @@
             reviewList.appendChild(row);
         });
 
-        // Kirim otomatis ke Google Sheets
-        const playerName = playerNameInput.value.trim() || "Anonim";
         const detailRingkas = sessionResults
             .map(r => `#${r.number}: ${r.equation}=${r.correctAnswer} [Jawab:${r.userAnswer}, ${r.isCorrect ? 'Benar' : 'Salah'}, ${r.duration}dtk]`)
             .join(" | ");
 
         sendResultsToGoogleSheets({
-            nama: playerName,
             level: selectedLevelLabel,
             benar: `${correctTotal}/${TOTAL_QUESTIONS}`,
             total_detik: totalDuration,
