@@ -383,27 +383,6 @@
         }
 
         /* Result Screen */
-        .sync-badge {
-            display: inline-block;
-            font-size: 0.78rem;
-            font-weight: 700;
-            padding: 4px 12px;
-            border-radius: 12px;
-            margin-bottom: 16px;
-            background: var(--primary-soft);
-            color: var(--primary-dark);
-        }
-
-        .sync-badge.saved {
-            background: var(--accent-soft);
-            color: #2F6B2E;
-        }
-
-        .sync-badge.error {
-            background: var(--danger-soft);
-            color: #A8432A;
-        }
-
         .result-summary-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -614,8 +593,7 @@
 
         <!-- VIEW 3: FINAL RESULT SCREEN -->
         <div id="resultScreen" class="hidden">
-            <h2 class="start-title" style="margin-bottom: 10px;">Selesai</h2>
-            <div class="sync-badge" id="syncBadge">Menyimpan ke Google Sheets...</div>
+            <h2 class="start-title" style="margin-bottom: 18px;">Selesai</h2>
 
             <div class="result-summary-grid">
                 <div class="summary-box highlight">
@@ -678,7 +656,6 @@
     const questionText = document.getElementById('questionText');
     const optionsGrid = document.getElementById('optionsGrid');
 
-    const syncBadge = document.getElementById('syncBadge');
     const finalScoreText = document.getElementById('finalScoreText');
     const finalTotalTimeText = document.getElementById('finalTotalTimeText');
     const finalAvgTimeText = document.getElementById('finalAvgTimeText');
@@ -779,18 +756,6 @@
         });
     }
 
-    function evaluateMulAdd(terms, operators) {
-        let reducedTerms = [terms[0]];
-        for (let i = 0; i < operators.length; i++) {
-            if (operators[i] === '×') {
-                reducedTerms[reducedTerms.length - 1] *= terms[i + 1];
-            } else {
-                reducedTerms.push(terms[i + 1]);
-            }
-        }
-        return reducedTerms.reduce((sum, val) => sum + val, 0);
-    }
-
     function loadNextQuestion() {
         isTransitioning = false;
         updateProgressDots();
@@ -851,7 +816,15 @@
             eqParts.push(`${op} ${formattedVal}`);
         }
 
-        currentAnswer = evaluateMulAdd(terms, operators);
+        let reducedTerms = [terms[0]];
+        for (let i = 0; i < operators.length; i++) {
+            if (operators[i] === '×') {
+                reducedTerms[reducedTerms.length - 1] *= terms[i + 1];
+            } else {
+                reducedTerms.push(terms[i + 1]);
+            }
+        }
+        currentAnswer = reducedTerms.reduce((sum, val) => sum + val, 0);
         currentEquationStr = eqParts.join(' ');
         questionText.textContent = `${currentEquationStr} = ...`;
 
@@ -865,10 +838,10 @@
             -correct,
             correct + 2,
             correct - 2,
-            correct + 4,
-            correct - 4,
             correct + 1,
-            correct - 1
+            correct - 1,
+            correct + 4,
+            correct - 4
         ];
 
         for (let trap of traps) {
@@ -941,15 +914,7 @@
     }
 
     async function sendResultsToGoogleSheets(payload) {
-        if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("PASTE_URL_WEB_APP")) {
-            syncBadge.textContent = "URL Google Sheets belum dipasang";
-            syncBadge.className = "sync-badge error";
-            return;
-        }
-
-        syncBadge.textContent = "Menyimpan ke Google Sheets...";
-        syncBadge.className = "sync-badge";
-
+        if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("PASTE_URL_WEB_APP")) return;
         try {
             await fetch(GOOGLE_SCRIPT_URL, {
                 method: "POST",
@@ -959,13 +924,7 @@
                 },
                 body: JSON.stringify(payload)
             });
-
-            syncBadge.textContent = "Tersimpan di Google Sheets";
-            syncBadge.className = "sync-badge saved";
-        } catch (err) {
-            syncBadge.textContent = "Gagal menyimpan ke Google Sheets";
-            syncBadge.className = "sync-badge error";
-        }
+        } catch (err) {}
     }
 
     function finishQuiz() {
