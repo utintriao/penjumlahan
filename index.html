@@ -756,6 +756,13 @@
         });
     }
 
+    function randomScaleNumber() {
+        const scale = randInt(1, 3);
+        if (scale === 1) return randInt(11, 99);       // puluhan
+        if (scale === 2) return randInt(100, 999);     // ratusan
+        return randInt(1000, 9999);                    // ribuan
+    }
+
     function loadNextQuestion() {
         isTransitioning = false;
         updateProgressDots();
@@ -766,37 +773,61 @@
         void questionStage.offsetWidth;
         questionStage.classList.add('fade-in');
 
-        let numTerms = 4;
-        let minVal = -5;
-        let maxVal = 5;
-
-        if (selectedLevel === 'easy') {
-            numTerms = 4;
-            minVal = -5;
-            maxVal = 5;
-        } else if (selectedLevel === 'medium') {
-            numTerms = 4;
-            minVal = -10;
-            maxVal = 10;
-        } else {
-            numTerms = 5;
-            minVal = -20;
-            maxVal = 20;
-        }
-
         let terms = [];
         let operators = [];
 
-        if (currentIndex === 0 && selectedLevel === 'easy') {
-            terms = [1, -1, -1, 1];
-            operators = ['+', '-', '-'];
-        } else {
+        if (selectedLevel === 'easy') {
+            // Level Santai: 4 suku, -5 s.d. 5
+            const numTerms = 4;
+            const minVal = -5;
+            const maxVal = 5;
+
+            if (currentIndex === 0) {
+                terms = [1, -1, -1, 1];
+                operators = ['+', '-', '-'];
+            } else {
+                for (let i = 0; i < numTerms; i++) {
+                    let n = 0;
+                    while (n === 0) {
+                        n = randInt(minVal, maxVal);
+                    }
+                    if (i > 0 && Math.random() < 0.65 && n > 0) {
+                        n = -n;
+                    }
+                    terms.push(n);
+                    if (i < numTerms - 1) {
+                        operators.push(Math.random() < 0.5 ? '+' : '-');
+                    }
+                }
+            }
+        } else if (selectedLevel === 'medium') {
+            // Level Sedang: 5 suku, -9 s.d. 9
+            const numTerms = 5;
+            const minVal = -9;
+            const maxVal = 9;
+
             for (let i = 0; i < numTerms; i++) {
                 let n = 0;
                 while (n === 0) {
                     n = randInt(minVal, maxVal);
                 }
                 if (i > 0 && Math.random() < 0.65 && n > 0) {
+                    n = -n;
+                }
+                terms.push(n);
+                if (i < numTerms - 1) {
+                    operators.push(Math.random() < 0.5 ? '+' : '-');
+                }
+            }
+        } else {
+            // Level Tantangan: struktur 5 suku seperti Level Sedang versi bilangan puluhan, ratusan, ribuan
+            const numTerms = 5;
+
+            for (let i = 0; i < numTerms; i++) {
+                let n = randomScaleNumber();
+                if (i > 0 && Math.random() < 0.65) {
+                    n = -n;
+                } else if (i === 0 && Math.random() < 0.4) {
                     n = -n;
                 }
                 terms.push(n);
@@ -827,30 +858,46 @@
         currentEquationStr = eqParts.join(' ');
         questionText.textContent = `${currentEquationStr} = ...`;
 
-        renderOptions(currentAnswer);
+        renderOptions(currentAnswer, terms, operators);
         startStopwatch();
     }
 
-    function renderOptions(correct) {
+    function renderOptions(correct, terms, ops) {
         const optionsSet = new Set([correct]);
-        const traps = [
-            -correct,
+
+        // Pengecoh realistis berdasarkan salah tanda saat menghitung
+        const realisticTraps = [-correct];
+
+        // Salah tanda pada salah satu suku (lupa minus bertemu minus jadi plus, dsb.)
+        for (let i = 1; i < terms.length; i++) {
+            realisticTraps.push(correct - 2 * terms[i]);
+            realisticTraps.push(correct + 2 * terms[i]);
+        }
+
+        for (const trap of realisticTraps) {
+            if (optionsSet.size < 4 && trap !== correct && Number.isFinite(trap)) {
+                optionsSet.add(trap);
+            }
+        }
+
+        const smallTraps = [
             correct + 2,
             correct - 2,
             correct + 1,
             correct - 1,
-            correct + 4,
-            correct - 4
+            correct + 10,
+            correct - 10
         ];
 
-        for (let trap of traps) {
+        for (let trap of smallTraps) {
             if (optionsSet.size < 4 && trap !== correct) {
                 optionsSet.add(trap);
             }
         }
 
         while (optionsSet.size < 4) {
-            const offset = randInt(-8, 8);
+            const step = Math.abs(correct) >= 100 ? 10 : 1;
+            const offset = randInt(-8, 8) * step;
             if (offset !== 0) {
                 optionsSet.add(correct + offset);
             }
